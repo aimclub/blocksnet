@@ -1,4 +1,3 @@
-#import networkx as nx
 from typing import Literal
 import shapely
 import geopandas as gpd
@@ -23,8 +22,6 @@ def get_accessibility_graph(
 ) -> ie.UrbanGraph:
 
     geometry = _get_geometry(territory_gdf)
-
-    import iduedu as ie
 
     if graph_type == "drive":
         return ie.get_drive_graph(territory =geometry, *args, **kwargs)

@@ -1,6 +1,5 @@
 import shapely
 from blocksnet.utils.validation import GdfSchema
-import networkx as nx
 import pandas as pd
 import pyproj
 import iduedu as ie
@@ -18,7 +17,7 @@ X_KEY = "x"
 Y_KEY = "y"
 
 
-def _validate_crs(graph: nx.Graph):
+def _validate_crs(graph):
     if not CRS_KEY in graph.graph:
         raise ValueError(f"Graph should contain {CRS_KEY} data in the form of epsg int value")
     elif not isinstance(graph.graph[CRS_KEY], int):
@@ -30,23 +29,21 @@ def _validate_crs(graph: nx.Graph):
             raise ValueError(f"Not valid {CRS_KEY} value despite it being int")
 
 
-def _validate_nodes(graph: nx.Graph):
+def _validate_nodes(graph):
     xs_and_ys_exist = all(X_KEY in data and Y_KEY in data for _, data in graph.nodes(data=True))
     if not xs_and_ys_exist:
         raise ValueError(f"Node should contain {X_KEY} and {Y_KEY}")
 
 
-def _validate_edges(graph: nx.Graph, weight_key: str):
+def _validate_edges(graph, weight_key: str):
     weights_exist = all(weight_key in data for u, v, data in graph.edges(data=True))
     if not weights_exist:
         raise ValueError(f"Edges should contain {weight_key}")
 
 
-def validate_accessibility_graph(graph, weight_key: str = WEIGHT_KEY):
-    if isinstance(graph,ie.UrbanGraph):
-        return
-    if not isinstance(graph, nx.Graph):
-        raise ValueError("Graph must be provided as an instance of nx.Graph or ie.UrbanGraph")
+def validate_accessibility_graph(graph:ie.UrbanGraph, weight_key: str = WEIGHT_KEY):
+    if not isinstance(graph, ie.UrbanGraph):
+        raise ValueError("Graph must be provided as an instance of ie.UrbanGraph")
     _validate_crs(graph)
     _validate_nodes(graph)
     _validate_edges(graph, weight_key)

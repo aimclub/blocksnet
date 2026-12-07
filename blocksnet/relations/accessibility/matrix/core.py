@@ -1,17 +1,17 @@
 import geopandas as gpd
-import networkx as nx
 from ..graph.schemas import validate_accessibility_graph, WEIGHT_KEY
 from .schemas import BlocksSchema, validate_accessibility_matrix
 import pandas as pd
+import iduedu as ie
 
 
 def calculate_accessibility_matrix(
-    blocks_gdf: gpd.GeoDataFrame, graph: nx.Graph, weight_key: str = WEIGHT_KEY, *args, **kwargs
+    blocks_gdf: gpd.GeoDataFrame, graph, weight_key: str = WEIGHT_KEY, *args, **kwargs
 ):
     validate_accessibility_graph(graph, weight_key)
     blocks_gdf = BlocksSchema(blocks_gdf)
     blocks_gdf.geometry = blocks_gdf.representative_point()
-    import iduedu as ie
+    
 
     accessibility_matrix = ie.od_matrix(graph,gdf_origins=blocks_gdf, gdf_destinations=blocks_gdf, weight=weight_key, *args, **kwargs)
     return accessibility_matrix
