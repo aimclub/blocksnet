@@ -1,8 +1,9 @@
+import iduedu as ie
+import pyproj
 import shapely
 from blocksnet.utils.validation import GdfSchema
-import pandas as pd
-import pyproj
-import iduedu as ie
+
+WEIGHT_KEY = "time_min"
 
 
 class TerritorySchema(GdfSchema):
@@ -11,37 +12,39 @@ class TerritorySchema(GdfSchema):
         return {shapely.Polygon, shapely.MultiPolygon}
 
 
-CRS_KEY = "crs"
-WEIGHT_KEY = "time_min"
-X_KEY = "x"
-Y_KEY = "y"
+def _validate_crs(graph: ie.UrbanGraph) -> None:
+    nodes_crs = graph.nodes_gdf.crs
+    edges_crs = graph.edges_gdf.crs
+
+    if nodes_crs is None or edges_crs is None:
+        raise ValueError("Both nodes_gdf and edges_gdf must have a defined CRS")
+
+    if nodes_crs != edges_crs:
+        raise ValueError("nodes_gdf and edges_gdf must have the same CRS")
+
+    try:
+        pyproj.CRS(nodes_crs)
+    except pyproj.exceptions.CRSError as exc:
+        raise ValueError(f"Invalid CRS in UrbanGraph: {nodes_crs}") from exc
 
 
-def _validate_crs(graph):
-    if not CRS_KEY in graph.graph:
-        raise ValueError(f"Graph should contain {CRS_KEY} data in the form of epsg int value")
-    elif not isinstance(graph.graph[CRS_KEY], int):
-        raise ValueError(f"{CRS_KEY} must be int")
-    else:
-        try:
-            pyproj.CRS(graph.graph[CRS_KEY])
-        except pyproj.exceptions.CRSError:
-            raise ValueError(f"Not valid {CRS_KEY} value despite it being int")
+def _validate_nodes(graph: ie.UrbanGraph) -> None:
+    nodes = graph.nodes_gdf
+    if nodes.empty:
+        raise ValueError("nodes_gdf must not be empty")
+
+    if "geometry" not in nodes.columns or nodes.geometry.isna().any():
+        raise ValueError("nodes_gdf must contain valid non-null geometries")
 
 
-def _validate_nodes(graph):
-    xs_and_ys_exist = all(X_KEY in data and Y_KEY in data for _, data in graph.nodes(data=True))
-    if not xs_and_ys_exist:
-        raise ValueError(f"Node should contain {X_KEY} and {Y_KEY}")
+def _validate_edges(graph: ie.UrbanGraph, weight_key: str) -> None:
+    edges = graph.edges_gdf
+    if weight_key not in edges.columns:
+        raise ValueError(f"Column '{weight_key}' is missing in edges_gdf")
+    if edges[weight_key].isna().any():
+        raise ValueError(f"Column '{weight_key}' in edges_gdf must not contain NaN values")
 
-
-def _validate_edges(graph, weight_key: str):
-    weights_exist = all(weight_key in data for u, v, data in graph.edges(data=True))
-    if not weights_exist:
-        raise ValueError(f"Edges should contain {weight_key}")
-
-
-def validate_accessibility_graph(graph:ie.UrbanGraph, weight_key: str = WEIGHT_KEY):
+def validate_accessibility_graph(graph: ie.UrbanGraph, weight_key: str = WEIGHT_KEY) -> None:
     if not isinstance(graph, ie.UrbanGraph):
         raise ValueError("Graph must be provided as an instance of ie.UrbanGraph")
     _validate_crs(graph)
